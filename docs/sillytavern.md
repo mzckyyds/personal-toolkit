@@ -54,5 +54,5 @@ EOF
 
 - **镜像**: `hermsi/alpine-sshd:latest`
 - **环境变量**: `ROOT_PASSWORD=<ROOT_PASSWORD>`
-- **同步远程数据至本地**: `rsync -avzh --delete --info=progress2 --exclude=backups/ --exclude=thumbnails/ root@basex:/data/sillytavern-server/docker/data/<uuid>/ /tmp/<uuid>/`
-- **同步本地数据至容器**: `rsync -avzh --delete --info=progress2 -e "ssh -p <port>" /tmp/<uuid>/ root@tcp.sealosbja.site:/home/node/app/data/default-user/`
+- **同步远程数据至本地**: `rsync -avzh --delete --info=progress2,name0 --exclude=backups/ --exclude=thumbnails/ root@basex:/data/sillytavern-server/docker/data/<uuid>/ /tmp/<uuid>/`
+- **同步本地数据至容器**: `rsync -avzh --delete --info=progress2,name0 -e "ssh -p <port>" /tmp/<uuid>/ root@tcp.sealosbja.site:/home/node/app/data/default-user/`
