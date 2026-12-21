@@ -1,0 +1,87 @@
+x-defaults: &x-defaults
+  cap_drop:
+    - "ALL"
+  read_only: true
+  restart: "unless-stopped"
+  security_opt:
+    - "no-new-privileges:true"
+
+name: "apisix"
+
+services:
+  app:
+    <<: *x-defaults
+    image: "docker.io/apache/apisix:3.21.0-debian"
+    depends_on:
+      etcd:
+        condition: "service_healthy"
+    ports:
+      - "0.0.0.0:443:9443/tcp"
+      # - "0.0.0.0:80:9080/tcp" # 生产环境禁用http
+      # - "0.0.0.0:9180:9180/tcp" # 将/ui转发到该端口上后注释该行
+    volumes:
+      - "./apisix/data/logs:/usr/local/apisix/logs:rw"
+      - "./apisix/data/conf:/usr/local/apisix/conf:rw"
+      - "./apisix/config/config.yaml:/usr/local/apisix/conf/config.yaml:ro"
+    healthcheck:
+      test: [ "CMD", "apisix", "healthcheck" ]
+      start_period: "5s"
+    cap_add:
+      - "NET_BIND_SERVICE"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+      - "/usr/local/apisix/client_body_temp:noexec,nosuid,nodev,uid=636,gid=636,mode=0700"
+      - "/usr/local/apisix/proxy_temp:noexec,nosuid,nodev,uid=636,gid=636,mode=0700"
+      - "/usr/local/apisix/fastcgi_temp:noexec,nosuid,nodev,uid=636,gid=636,mode=0700"
+      - "/usr/local/apisix/uwsgi_temp:noexec,nosuid,nodev,uid=636,gid=636,mode=0700"
+      - "/usr/local/apisix/scgi_temp:noexec,nosuid,nodev,uid=636,gid=636,mode=0700"
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    user: "636:636"
+
+  etcd:
+    <<: *x-defaults
+    image: "docker.io/bitnamilegacy/etcd:3.5.21"
+    volumes:
+      - "./etcd/data:/bitnami/etcd/data:rw"
+    environment:
+      ALLOW_NONE_AUTHENTICATION: "yes"
+      ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
+    healthcheck:
+      test: [ "CMD", "etcdctl", "endpoint", "health" ]
+      start_period: "5s"
+    user: "1001:1001"
+
+  prometheus:
+    <<: *x-defaults
+    image: "docker.io/prom/prometheus:v3.17.0-distroless"
+    volumes:
+      - "./prometheus/config/prometheus.yaml:/etc/prometheus/prometheus.yml:ro"
+      - "./prometheus/data:/prometheus:rw"
+    healthcheck:
+      test: [ "CMD", "/bin/promtool", "check", "ready" ]
+      start_period: "5s"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+    user: "65532:65532"
+
+  grafana:
+    <<: *x-defaults
+    image: "docker.io/grafana/grafana:13.4.0-distroless"
+    volumes:
+      - "./grafana/data:/var/lib/grafana:rw"
+      - "./grafana/dashboards:/etc/grafana/dashboards:ro"
+      - "./grafana/config/dashboards.yaml:/etc/grafana/provisioning/dashboards/apisix.yaml:ro"
+      - "./grafana/config/prometheus.yaml:/etc/grafana/provisioning/datasources/prometheus.yaml:ro"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+    user: "472:472"

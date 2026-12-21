@@ -1,0 +1,7 @@
+# 💡 QA
+
+## ✅ 如何解决 sealos 中以非 root 运行容器时，对文件或文件夹无操作权限的问题
+
+1. 以 `/bin/sh -c tail -f /dev/null` 命令启动，然后进入容器内输入 `id` 查看用户及用户组信息（假设结果显示为 uid=1000, gid=0）。
+2. 然后在 **KubePanel > Deployments/Stateful Sets** 找到对应项，点击 **Update**。
+3. 找到 **securityContext**，应用如下配置：`runAsUser: 1000`、`runAsGroup: 1000` 和 `fsGroup: 0`。

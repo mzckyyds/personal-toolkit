@@ -1,0 +1,52 @@
+x-defaults: &x-defaults
+  cap_drop:
+    - "ALL"
+  read_only: true
+  restart: "unless-stopped"
+  security_opt:
+    - "no-new-privileges:true"
+
+name: "vaultwarden"
+
+services:
+  app:
+    <<: *x-defaults
+    image: "docker.io/vaultwarden/server:1.37.5-alpine"
+    depends_on:
+      db:
+        condition: "service_healthy"
+    ports:
+      - "${VAULTWARDEN_BIND}:80/tcp"
+    volumes:
+      - "./vaultwarden/data:/data:rw"
+    environment:
+      DOMAIN: "${VAULTWARDEN_DOMAIN}"
+      DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+      SIGNUPS_ALLOWED: "false"
+      SSO_ENABLED: "true"
+      SSO_ONLY: "true"
+      SSO_SIGNUPS_ALLOWED: "false"
+      SSO_SIGNUPS_MATCH_EMAIL: "false"
+      SSO_AUTHORITY: "${SSO_AUTHORITY}"
+      SSO_CLIENT_ID: "${SSO_CLIENT_ID}"
+      SSO_CLIENT_SECRET: "${SSO_CLIENT_SECRET}"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+    user: "1001:1001"
+
+  db:
+    <<: *x-defaults
+    image: "docker.io/library/postgres:18.7-alpine"
+    volumes:
+      - "./postgres/data:/var/lib/postgresql:rw"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}" ]
+      start_period: "5s"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+      - "/var/run/postgresql:noexec,nosuid,nodev,uid=70,gid=70,mode=0700"
+    user: "70:70"

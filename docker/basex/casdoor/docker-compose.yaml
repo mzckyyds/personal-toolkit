@@ -1,0 +1,50 @@
+x-defaults: &x-defaults
+  cap_drop:
+    - "ALL"
+  read_only: true
+  restart: "unless-stopped"
+  security_opt:
+    - "no-new-privileges:true"
+
+name: "casdoor"
+
+services:
+  app:
+    <<: *x-defaults
+    image: "docker.io/casbin/casdoor:v4.37.0"
+    depends_on:
+      db:
+        condition: "service_healthy"
+    ports:
+      - "${CASDOOR_BIND}:8000/tcp"
+    volumes:
+      - "./casdoor/data/logs:/logs:rw"
+    environment:
+      runmode: "prod"
+      driverName: "postgres"
+      dataSourceName: "dbname=${POSTGRES_DB} user=${POSTGRES_USER} password=${POSTGRES_PASSWORD} host=db sslmode=disable"
+      dbName: "${POSTGRES_DB}"
+      origin: "${CASDOOR_ORIGIN}"
+    healthcheck:
+      test: [ "CMD", "curl", "-fsS", "http://127.0.0.1:8000/.well-known/openid-configuration" ]
+      start_period: "5s"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+    user: "1000:1000"
+
+  db:
+    <<: *x-defaults
+    image: "docker.io/library/postgres:18.7-alpine"
+    volumes:
+      - "./postgres/data:/var/lib/postgresql:rw"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}" ]
+      start_period: "5s"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+      - "/var/run/postgresql:noexec,nosuid,nodev,uid=70,gid=70,mode=0700"
+    user: "70:70"

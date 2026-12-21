@@ -1,0 +1,66 @@
+x-defaults: &x-defaults
+  cap_drop:
+    - "ALL"
+  read_only: true
+  restart: "unless-stopped"
+  security_opt:
+    - "no-new-privileges:true"
+
+name: "newapi"
+
+services:
+  app:
+    <<: *x-defaults
+    image: "docker.io/calciumion/new-api:v1.0.0-rc.52"
+    depends_on:
+      db:
+        condition: "service_healthy"
+      redis:
+        condition: "service_healthy"
+    ports:
+      - "${NEWAPI_BIND}:3000/tcp"
+    volumes:
+      - "./newapi/data:/data:rw"
+    environment:
+      SQL_DSN: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable"
+      REDIS_CONN_STRING: "redis://:${REDIS_PASSWORD}@redis:6379/0"
+      SESSION_SECRET: "${SESSION_SECRET}"
+      SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE}"
+      SESSION_COOKIE_TRUSTED_URL: "${SESSION_COOKIE_TRUSTED_URL}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/status" ]
+      start_period: "5s"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+    user: "1001:1001"
+
+  db:
+    <<: *x-defaults
+    image: "docker.io/library/postgres:18.7-alpine"
+    volumes:
+      - "./postgres/data:/var/lib/postgresql:rw"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}" ]
+      start_period: "5s"
+    tmpfs:
+      - "/tmp:noexec,nosuid,nodev,mode=1777"
+      - "/var/run/postgresql:noexec,nosuid,nodev,uid=70,gid=70,mode=0700"
+    user: "70:70"
+
+  redis:
+    <<: *x-defaults
+    image: "docker.io/library/redis:8.6.10-alpine"
+    volumes:
+      - "./redis/data:/data:rw"
+    environment:
+      REDISCLI_AUTH: "${REDIS_PASSWORD}"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      start_period: "5s"
+    command: [ "redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}" ]
+    user: "999:1000"
