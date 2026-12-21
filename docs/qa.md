@@ -5,3 +5,10 @@
 1. 以 `/bin/sh -c tail -f /dev/null` 命令启动，然后进入容器内输入 `id` 查看用户及用户组信息（假设结果显示为 uid=1000, gid=0）。
 2. 然后在 **KubePanel > Deployments/Stateful Sets** 找到对应项，点击 **Update**。
 3. 找到 **securityContext**，应用如下配置：`runAsUser: 1000`、`runAsGroup: 1000` 和 `fsGroup: 0`。
+
+## ✅ Pi Agent 使用 pi-antigravity 插件时如何跳过审批
+
+```
+/antigravity.acp mode auto
+/antigravity.acp auto-approve on
+```
