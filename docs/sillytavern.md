@@ -24,6 +24,20 @@ browserLaunch:
   enabled: false
 extensions:
   autoUpdate: false
+hostWhitelist:
+  enabled: true
+  hosts:
+    - ".sealosbja.site"
+privateAddressWhitelist:
+  allowedRanges:
+    - 127.0.0.0/8
+    - ::1/128
+    - 10.0.0.0/8
+forwardedHeaders:
+  trustedProxies:
+    - ::1
+    - 127.0.0.1
+    - 10.0.0.0/8
 backups:
   common:
     numberOfBackups: 1
