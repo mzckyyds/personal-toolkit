@@ -6,6 +6,15 @@
 2. 然后在 **KubePanel > Deployments/Stateful Sets** 找到对应项，点击 **Update**。
 3. 找到 **securityContext**，应用如下配置：`runAsUser: 1000`、`runAsGroup: 1000` 和 `fsGroup: 0`。
 
+## ✅ 如何在 sealos 中迁移数据
+
+以下以 SillyTavern 为例，演示如何在 sealos 中迁移数据：
+
+- **镜像**: `hermsi/alpine-sshd:latest`
+- **环境变量**: `ROOT_PASSWORD=<ROOT_PASSWORD>`
+- **同步远程数据至本地**: `rsync -avzh --delete --info=progress2,name0 --exclude=backups/ --exclude=thumbnails/ root@basex:/data/sillytavern-server/docker/data/<uuid>/ /tmp/<uuid>/`
+- **同步本地数据至容器**: `rsync -avzh --delete --info=progress2,name0 -e "ssh -p <port>" /tmp/<uuid>/ root@tcp.sealosbja.site:/home/node/app/data/default-user/`
+
 ## ✅ Pi Agent 使用 pi-antigravity 插件时如何跳过审批
 
 ```
